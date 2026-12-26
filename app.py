@@ -92,8 +92,8 @@ with st.expander("So funktioniert Exakt gegen Evolution", expanded=True):
         """
 1. **Die Aufgabe.** Gegeben sind $n$ Sendungen mit Ladevolumen, Erlös und Pünktlichkeitsgewinn (ganze Zahlen) und eine Kapazität in Höhe der halben Gesamtmenge. Eine **Ladung** ist eine Auswahl von Sendungen; ihre beiden Werte sind die Summen.
 2. **Die Wahrheit.** Die DP nach **Nemhauser und Ullmann (1969)** nimmt die Sendungen nacheinander auf und behält nach jedem Schritt nur die nichtdominierten Zustände (Volumen, Erlös, Pünktlichkeit). Am Ende steht die ganze Front; sie ist der Maßstab.
-3. **NSGA-II** (Deb u. a. 2002) hält eine Population von $N$ Ladungen, erzeugt $N$ Kinder (**Kreuzung** und **Mutation** mit der Rate „Faktor / n“) und behält die besten $N$ nach **nichtdominiertem Rang** und **Crowding-Distanz** (Abstand zu den Nachbarn im Zielraum, Ränder zählen unendlich).
-4. **MOEA/D** (Zhang und Li 2007) zerlegt die Aufgabe in $N$ Teilaufgaben mit je einer Gewichtung der Ziele (**Tschebyscheff-Skalarisierung**: größter gewichteter Abstand zum Idealpunkt, je Ziel durch die Spannweite des Archivs geteilt) und lässt jede Teilaufgabe überwiegend (mit Wahrscheinlichkeit 0,9) mit ihren $T$ Nachbarn Kinder tauschen, sonst mit der ganzen Population.
+3. **NSGA-II** (in Anlehnung an Deb u. a. 2002) hält eine Population von höchstens $N$ Ladungen, erzeugt $N$ Kinder (**Kreuzung** und **Mutation** mit der Rate „Faktor / n“) und behält die besten $N$ nach **nichtdominiertem Rang** und **Crowding-Distanz** (Abstand zu den Nachbarn im Zielraum, Ränder zählen unendlich). Eigene Abweichung: Von Ladungen mit gleichem Zielvektor bleibt nur eine.
+4. **MOEA/D** (in Anlehnung an Zhang und Li 2007) zerlegt die Aufgabe in $N$ Teilaufgaben mit je einer Gewichtung der Ziele (**Tschebyscheff-Skalarisierung**: größter gewichteter Abstand zum Idealpunkt, je Ziel durch die Spannweite des Archivs geteilt) und lässt jede Teilaufgabe überwiegend (mit Wahrscheinlichkeit 0,9) mit ihren $T$ Nachbarn Kinder tauschen, sonst mit der ganzen Population. Eigene Abweichungen: Erst entstehen alle Kinder einer Generation, dann ersetzt jedes höchstens zwei Lösungen.
 5. **Gleiche Hilfen für beide.** Zu schwere Kinder werden mit derselben **Reparatur** zulässig gemacht (Sendungen mit dem kleinsten gewichteten Nutzen je Volumen fliegen zuerst raus). Beide führen ein **Archiv** aller je gesehenen nichtdominierten Ladungen; **gefunden** heißt: Der Frontpunkt steht im Archiv.
 6. **Zählung in Auswertungen.** Das Budget zählt Auswertungen von Ladungen (die Anfangspopulation eingeschlossen), nicht Sekunden. Sekunden stehen getrennt daneben (Wanduhr eines belasteten Rechners).
 7. **Abgestimmt oder Standard.** „Standard“: $N = 100$, Mutationsrate 1,0/n. „Abgestimmt“: beste Einstellung eines Rasters, gewählt auf **anderen Instanzen und anderen Zufalls-Seeds** als die Messung.
@@ -216,7 +216,7 @@ st.markdown("---")
 st.subheader("🔬 Experiment 3: Anteil gefundener Punkte oder Hypervolumen?")
 st.markdown(
     "Das **Hypervolumen** misst die Fläche, die eine Punktmenge im Zielraum gegenüber einem **Referenzpunkt** überdeckt (beide Ziele maximiert). Es hängt vom Referenzpunkt ab "
-    "(Zitzler und Thiele 1999 nutzen es zum Vergleich von Mehrziel-Verfahren; Auger u. a. 2009 und Ishibuchi u. a. untersuchen die Wahl des Referenzpunkts, nur als Zusammenfassung gelesen). Hier: Verhältnis zum Hypervolumen der exakten Front."
+    "(Es geht auf Zitzler und Thiele 1998 zurück, zitiert nach Zitzler u. a. 2003. Auger u. a. 2009 zeigen für zwei Ziele, dass die Wahl des Referenzpunkts beeinflusst, welche Punktmengen das Hypervolumen am größten machen.) Hier: Verhältnis zum Hypervolumen der exakten Front."
 )
 hv = L.hand_hv_example()
 hv_rows = [[name, f"{d['gefunden']} von {hv['P']}"] + [f"{int(d['hv'][k][0])}/{int(d['hv'][k][1])} ={de(d['hv'][k][0] / d['hv'][k][1], 3)}" for k in ("nadir", "fern10")] for name, d in hv["sets"].items()]
@@ -432,7 +432,7 @@ with st.expander("📐 Mathematische Formulierung"):
     st.markdown(r"$$S_{i+1} = \mathrm{ND}\big(S_i \cup \{(w + w_{i+1},\, f_1 + p^1_{i+1},\, f_2 + p^2_{i+1}) : (w, f_1, f_2) \in S_i,\; w + w_{i+1} \le c\}\big),$$")
     st.markdown(
         r"""
-wobei $\mathrm{ND}$ alle Zustände entfernt, die ein anderer Zustand mit **nicht größerem Volumen und nicht kleineren Zielwerten** dominiert (bei gleichen Zuständen bleibt einer). Der Aufwand ist proportional zur Summe der Zustandszahlen (Literatur: aus der Zusammenfassung, nicht im Volltext gelesen; in dieser Fassung kommt ein Sortierfaktor hinzu).
+wobei $\mathrm{ND}$ alle Zustände entfernt, die ein anderer Zustand mit **nicht größerem Volumen und nicht kleineren Zielwerten** dominiert (bei gleichen Zuständen bleibt einer). Für den Rucksack mit **einem** Gewinn und einem Gewicht gibt Röglin (Satz 4) eine Umsetzung an, deren Aufwand proportional zur Summe der Zustandszahlen ist. Mit zwei Gewinnen wie hier lassen sich die dominierten Zustände nach Röglin nicht mehr in linearer Zeit entfernen; die Demo sortiert die Kandidaten je Sendung und geht sie mit einer Treppenliste der behaltenen Zielpaare durch.
 
 **Unterstützt.** Ein Frontpunkt heißt unterstützt, wenn er auf der oberen konvexen Hülle der Front liegt, also für ein Gewicht $\lambda \in (0,1)$ den Wert $\lambda f_1 + (1-\lambda) f_2$ maximiert. Nur solche Punkte findet eine Gewichtssumme; Punkte im Inneren einer Hüllenkante maximieren den Wert nur bei einem einzigen Gewicht (Gleichstand), eine Gewichtssumme trifft sie also nur zufällig.
 
@@ -448,6 +448,8 @@ wobei $\mathrm{ND}$ alle Zustände entfernt, die ein anderer Zustand mit **nicht
     st.markdown(r"$$g(x \mid \lambda, z^*) = \max_{j} \; \frac{\lambda_j \,\big(z^*_j - f_j(x)\big)}{r_j}.$$")
     st.markdown(
         r"""
+**Abweichungen von den Vorlagen** (beide Verfahren sind eigene Fassungen). NSGA-II: Von Lösungen mit gleichem Zielvektor bleibt nur eine, die Population kann deshalb kleiner als $N$ sein. MOEA/D: Alle Kinder einer Generation entstehen aus der Population zu ihrem Beginn (nach K. Li ersetzt das ursprüngliche Verfahren sofort nach jedem Kind); jedes Kind ersetzt höchstens zwei Lösungen (ursprünglich beliebig viele in der Nachbarschaft); die Wahl aus der ganzen Population mit Wahrscheinlichkeit 0,1 stammt nach K. Li aus einer späteren Variante.
+
 **Gefunden und Anteil.** Mit dem Archiv $A$ aller gesehenen nichtdominierten Vektoren ist der Anteil gefundener Punkte
         """
     )
@@ -464,8 +466,8 @@ wobei $\mathrm{ND}$ alle Zustände entfernt, die ein anderer Zustand mit **nicht
         r"""
 Die kleinste Auswahl liefert die gierige Überdeckung der Intervalle (jeder Frontpunkt wird zum Intervall der Punkte, die ihn überdecken). Das ist der **additive, auf die Spannweite normierte** Abstand, nicht die multiplikative ε-Approximation von Papadimitriou und Yannakakis (2000).
 
-**Literatur (Lesestufe).** Nemhauser, Ullmann (1969), aus dem Gedächtnis und Suchzusammenfassung; Deb, Pratap, Agarwal, Meyarivan (2002, IEEE TEC 6(2):182–197), Zusammenfassung; Zhang, Li (2007, IEEE TEC 11(6):712–731), nicht gelesen;
-Zitzler, Thiele (1999, IEEE TEC 3(4):257–271), Zusammenfassung; Zitzler u. a. (2003, IEEE TEC 7(2):117–132), Zusammenfassung; Auger u. a. (FOGA 2009), Suchtreffer; Beier, Vöcking (2004), Suchtreffer; Papadimitriou, Yannakakis (FOCS 2000), Suchtreffer.
+**Literatur.** Gelesen: H. Röglin, *Smoothed Analysis of Pareto Curves in Multiobjective Optimization* (arXiv 2010.11064), Algorithmus 1 und Satz 4; W. Zheng, B. Doerr, *Mathematical Runtime Analysis for the NSGA-II* (arXiv 2112.08581), Beschreibung des Verfahrens; K. Li, *Decomposition Multi-Objective Evolutionary Optimization* (arXiv 2108.09588), Beschreibung von MOEA/D; Zitzler, Thiele, Laumanns, Fonseca, Grunert da Fonseca (2003, IEEE TEC 7(2):117–132); Auger, Bader, Brockhoff, Zitzler (FOGA 2009), Einleitung und Abschnitt 4.
+Nur zitiert nach diesen Arbeiten: Nemhauser, Ullmann (1969) und Papadimitriou, Yannakakis (2000) nach Röglin; Deb, Pratap, Agarwal, Meyarivan (2002) nach Zheng und Doerr; Zhang, Li (2007) nach K. Li; Zitzler, Thiele (1998) nach Zitzler u. a.
         """
     )
 

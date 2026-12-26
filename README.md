@@ -24,7 +24,7 @@ Gewichte (Ladevolumen) `w = 1 + below(20)`, Erlös `p1 = 1 + below(R)`; Pünktli
 ## Methodik
 
 * **Wahrheit:** Nemhauser–Ullmann-DP (Zustand = Volumen, Erlös, Pünktlichkeit; „DP-Zustände“). Gegenproben im Test: Aufzählung (n ≤ 20), ε-Constraint mit HiGHS (zweistufig, `mip_rel_gap=0`, im Handbeispiel 17 Aufrufe), LP für „unterstützt“.
-* **Evolution:** NSGA-II (nichtdominierter Rang, Crowding-Distanz) und MOEA/D (Tschebyscheff, Abweichungen durch die Archivspannweite geteilt; Nachbarschaft mit Wahrscheinlichkeit 0,9, sonst ganze Population); binäre Kodierung, gleichmäßige Kreuzung (0,9), Bit-Mutation mit Rate Faktor/n, Reparatur: Sendungen mit dem kleinsten gewichteten Nutzen je Volumen
+* **Evolution:** NSGA-II (nichtdominierter Rang, Crowding-Distanz; Abweichung: gleiche Zielvektoren stehen nur einmal in der Population) und MOEA/D (Tschebyscheff, Abweichungen durch die Archivspannweite geteilt; Nachbarschaft mit Wahrscheinlichkeit 0,9, sonst ganze Population, nach K. Li eine spätere Variante; weitere Abweichungen: alle Kinder einer Generation entstehen zuerst, und jedes ersetzt höchstens zwei Lösungen); binäre Kodierung, gleichmäßige Kreuzung (0,9), Bit-Mutation mit Rate Faktor/n, Reparatur: Sendungen mit dem kleinsten gewichteten Nutzen je Volumen
   fliegen zuerst raus; Archiv aller gesehenen nichtdominierten Vektoren; **Zähleinheit: Auswertungen** (Anfangspopulation eingeschlossen). **Gefunden** = Frontpunkt steht im Archiv.
 * **Abstimmen und Messen getrennt:** Raster (NSGA-II: 5 Populationsgrößen × 5 Mutationsfaktoren; MOEA/D: 7 Paare aus Population und Nachbarschaft × 5 Mutationsfaktoren) auf Instanzen 30000.. und Zufalls-Seeds 9000.. (4 Instanzen × 3 Zufalls-Seeds je Zelle,
   Rauschen des Scores nicht gemessen); Messung auf Instanzen 40000.. und Zufalls-Seeds 500000... Aussagen über Unterschiede gepaart je Instanz (Instanz-Mittel über die Zufalls-Seeds, Differenz, Standardfehler über die Instanzen; „Unterschied“ = z über 2).
@@ -137,12 +137,14 @@ Neu gemessen mit anderem Zufallsgenerator (SplitMix64 statt numpy-Strom der Vorm
 * Zeiten sind Wanduhr auf einem belasteten lokalen Rechner (Verteilungen, keine Konstanten); die Zeiten in der Cloud sind nicht gemessen, die Zeitgrenze der Live-Läufe (8 s) ist eine Annahme darüber. Die DP ist eine eigene Python-Schleife; alle Zeitverhältnisse zwischen DP und Evolution gelten für diese Fassungen und verschieben sich mit einer kompilierten DP.
 * Der Anteil gefundener Punkte zählt jeden Frontpunkt gleich; das Hypervolumen gewichtet anders und hängt vom Referenzpunkt ab. Beide sind Maße, keine Empfehlung.
 
-## Literatur (Lesestufe)
+## Literatur
 
-* Nemhauser, Ullmann (1969), dynamische Programmierung über die nichtdominierte Menge: aus dem Gedächtnis, in einer Suchzusammenfassung bestätigt (Aufwand proportional zur Summe der Teilfrontgrößen; in der Fassung der Demo kommt ein Sortierfaktor hinzu).
-* Deb, Pratap, Agarwal, Meyarivan (2002), IEEE Trans. Evol. Comput. 6(2):182–197, NSGA-II: Zusammenfassung gelesen. Zhang, Li (2007), IEEE Trans. Evol. Comput. 11(6):712–731, MOEA/D: nur dem Namen nach, nicht gelesen.
-* Zitzler, Thiele (1999), IEEE Trans. Evol. Comput. 3(4):257–271, Hypervolumen und Mehrziel-Rucksack: Zusammenfassung; Zitzler u. a. (2003), IEEE Trans. Evol. Comput. 7(2):117–132 (Qualitätsindikatoren): Zusammenfassung; Auger u. a. (FOGA 2009, Referenzpunkt): Suchtreffer.
-* Papadimitriou, Yannakakis (FOCS 2000): ε-Approximation, **multiplikativ**; die hier verwendete ε-Überdeckung ist **additiv und auf die Spannweite normiert**, also etwas anderes (Suchtreffer).
+* H. Röglin, *Smoothed Analysis of Pareto Curves in Multiobjective Optimization*, [arXiv 2010.11064](https://arxiv.org/abs/2010.11064), Algorithmus 1 und Satz 4: die dynamische Programmierung nach Nemhauser und Ullmann (1969, zitiert nach Röglin). Für einen Gewinn und ein Gewicht gibt es eine Umsetzung mit Aufwand proportional zur Summe der Teilfrontgrößen; mit zwei Gewinnen wie hier geht der lineare Durchgang nach Röglin nicht mehr, die Demo sortiert die Kandidaten je Sendung.
+* W. Zheng, B. Doerr, *Mathematical Runtime Analysis for the Non-Dominated Sorting Genetic Algorithm II (NSGA-II)*, [arXiv 2112.08581](https://arxiv.org/abs/2112.08581): Beschreibung des Verfahrens von Deb, Pratap, Agarwal, Meyarivan (2002, zitiert nach Zheng und Doerr).
+* K. Li, *Decomposition Multi-Objective Evolutionary Optimization*, [arXiv 2108.09588](https://arxiv.org/abs/2108.09588): Beschreibung von MOEA/D nach Zhang und Li (2007, zitiert nach K. Li) und spätere Varianten.
+* Zitzler, Thiele, Laumanns, Fonseca, Grunert da Fonseca (2003), IEEE Trans. Evol. Comput. 7(2):117–132 (Qualitätsindikatoren): führt das Hypervolumen auf Zitzler und Thiele (1998) zurück.
+* Auger, Bader, Brockhoff, Zitzler (FOGA 2009), [HAL inria-00430540](https://inria.hal.science/inria-00430540), Einleitung und Abschnitt 4: Die Wahl des Referenzpunkts beeinflusst, welche Punktmengen das Hypervolumen am größten machen (zwei Ziele).
+* Papadimitriou, Yannakakis (FOCS 2000, zitiert nach Röglin): ε-Approximation, **multiplikativ**; die hier verwendete ε-Überdeckung ist **additiv und auf die Spannweite normiert**, also etwas anderes.
 * Keine Neuheitsbehauptung: der Vergleich von Evolution und exakter Front ist ein üblicher Aufbau; die Demo zeigt ihn mit eigenen Fassungen auf erfundenen Daten.
 
 ## Verifikation
